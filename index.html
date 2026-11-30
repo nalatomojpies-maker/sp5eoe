@@ -152,7 +152,7 @@
   }
 </style>
 </head>
-<body class="t-green">
+<body class="t-nc">
 <div class="screen">
 
   <div class="box">
@@ -209,7 +209,7 @@
 
   // ===== motywy =====
   function setTheme(t) {
-    if (!THEMES.includes(t)) t = 'green';
+    if (!THEMES.includes(t)) t = 'nc';
     document.body.className = 't-' + t;
     themesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     try { localStorage.setItem('theme', t); } catch {}
@@ -220,7 +220,7 @@
   });
   let saved = null;
   try { saved = localStorage.getItem('theme'); } catch {}
-  setTheme(saved || 'green');
+  setTheme(saved || 'nc');
 
   // Format linii:
   //   https://github.com/user/repo | nazwa | opis   (nazwa wyświetlana + opis)
