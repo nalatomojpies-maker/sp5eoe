@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SP5EOE</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  /* ===== MOTYWY ===== */
+  body.t-green {
+    --page: #000; --bg: transparent; --fg: #33ff66; --text: #33ff66; --dim: #1d9a40;
+    --hl-bg: #33ff66; --hl-fg: #000; --bar-bg: #33ff66; --bar-fg: #000;
+    --border: #33ff66; --glow: 0 0 6px rgba(51,255,102,.6); --shadow: none;
+    --h1-shadow: 0 0 10px rgba(51,255,102,.8); --msg: #ffcc33; --scan: .35;
+  }
+  body.t-amber {
+    --page: #0d0700; --bg: transparent; --fg: #ffb000; --text: #ffb000; --dim: #a86f00;
+    --hl-bg: #ffb000; --hl-fg: #1a0e00; --bar-bg: #ffb000; --bar-fg: #1a0e00;
+    --border: #ffb000; --glow: 0 0 8px rgba(255,176,0,.65); --shadow: none;
+    --h1-shadow: 0 0 14px rgba(255,176,0,.9); --msg: #fff1c2; --scan: .4;
+  }
+  body.t-nc {
+    --page: #000; --bg: #0000aa; --fg: #55ffff; --text: #ffffff; --dim: #aaaaaa;
+    --hl-bg: #00aaaa; --hl-fg: #000; --bar-bg: #aaaaaa; --bar-fg: #000;
+    --border: #55ffff; --glow: none; --shadow: 10px 10px 0 #000;
+    --h1-shadow: none; --msg: #ffff55; --scan: .12;
+  }
+  body.t-bbs {
+    --page: #000; --bg: transparent; --fg: #ff55ff; --text: #55ffff; --dim: #aa00aa;
+    --hl-bg: #ff55ff; --hl-fg: #000; --bar-bg: #aa00aa; --bar-fg: #ffff55;
+    --border: #ff55ff; --glow: 0 0 5px rgba(255,85,255,.5); --shadow: none;
+    --h1-shadow: 3px 3px 0 #55ffff, 6px 6px 0 #0000aa; --msg: #ffff55; --scan: .3;
+  }
+
+  /* ===== UKŁAD ===== */
+  * { box-sizing: border-box; }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font-family: 'VT323', 'Courier New', monospace;
+    font-size: 22px;
+    line-height: 1.15;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px;
+    text-shadow: var(--glow);
+    transition: background .2s;
+  }
+  body.t-nc { background: #0000aa radial-gradient(circle, #00008a 1px, transparent 1px) 0 0 / 6px 6px; }
+  body.t-amber::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 11;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.75) 100%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10;
+    background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,var(--scan)) 2px 3px);
+  }
+
+  .screen { width: min(860px, 100%); }
+
+  .box, .panel {
+    border: 3px double var(--border);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+  }
+  .box { padding: 10px 16px; text-align: center; color: var(--fg); }
+  .box h1 {
+    margin: 0 0 6px; font-weight: normal; font-size: 56px;
+    letter-spacing: 6px; line-height: 1; text-shadow: var(--h1-shadow);
+  }
+  .box .sub { color: var(--dim); }
+
+  .panel { padding: 10px 14px 14px; margin-top: 18px; }
+  .titlebar, .status {
+    background: var(--bar-bg); color: var(--bar-fg); text-shadow: none;
+    padding: 0 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .titlebar { margin-bottom: 8px; }
+  .t-nc .titlebar { background: transparent; color: #ffff55; justify-content: center; margin-top: -24px; }
+  .t-nc .titlebar span { background: #0000aa; padding: 0 6px; }
+
+  #list { list-style: none; margin: 0; padding: 0; }
+  #list li {
+    padding: 2px 8px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #list li.sel { background: var(--hl-bg); color: var(--hl-fg); text-shadow: none; }
+  #list li .desc { color: var(--dim); }
+  #list li.sel .desc { color: var(--hl-fg); }
+
+  .details { margin-top: 12px; min-height: 1.2em; word-break: break-all; color: var(--fg); }
+  .msg { margin-top: 8px; color: var(--msg); text-shadow: none; }
+  #fallback { margin-top: 10px; }
+  #fallback input { color: var(--text); font-family: inherit; font-size: inherit; }
+
+  .status { margin-top: 18px; }
+  .t-nc .status { box-shadow: var(--shadow); }
+
+  .themes { margin-top: 10px; text-align: center; color: var(--dim); }
+  .themes button {
+    font: inherit; background: none; border: 0; color: var(--fg);
+    cursor: pointer; padding: 0 6px; text-shadow: inherit;
+  }
+  .themes button.on { background: var(--hl-bg); color: var(--hl-fg); text-shadow: none; }
+
+  .cursor {
+    display: inline-block; width: .6em; height: 1em; background: var(--bar-fg);
+    vertical-align: text-bottom; animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  @media (max-width: 600px) {
+    body { font-size: 20px; }
+    .box h1 { font-size: 40px; }
+  }
+</style>
+</head>
+<body class="t-green">
+<div class="screen">
+
+  <div class="box">
+    <h1>SP5EOE</h1>
+    <div>WERSJA 1.0 &nbsp;&nbsp;(C) 2026</div>
+    <div class="sub">DANE: projects.ini</div>
+  </div>
+
+  <div class="panel">
+    <div class="titlebar">
+      <span>C:\PROJECTS\GITHUB.LST</span>
+      <span id="count">---</span>
+    </div>
+
+    <ul id="list"></ul>
+
+    <div id="details" class="details"></div>
+    <div id="msg" class="msg"></div>
+
+    <div id="fallback" hidden>
+      Wybierz plik projects.ini: <input type="file" id="file" accept=".ini,.txt">
+    </div>
+  </div>
+
+  <div class="status">
+    <span>&uarr;&darr; WYBOR &nbsp; ENTER OTWORZ &nbsp; R ODSWIEZ &nbsp; 1-4 MOTYW</span>
+    <span>GOTOWY <span class="cursor"></span></span>
+  </div>
+
+  <div class="themes" id="themes">
+    MOTYW:
+    <button data-t="green">1 ZIELONY CRT</button>
+    <button data-t="amber">2 BURSZTYN</button>
+    <button data-t="nc">3 NORTON</button>
+    <button data-t="bbs">4 BBS</button>
+  </div>
+
+</div>
+
+<script>
+  const listEl = document.getElementById('list');
+  const detailsEl = document.getElementById('details');
+  const msgEl = document.getElementById('msg');
+  const countEl = document.getElementById('count');
+  const fallbackEl = document.getElementById('fallback');
+  const fileEl = document.getElementById('file');
+  const themesEl = document.getElementById('themes');
+
+  const THEMES = ['green', 'amber', 'nc', 'bbs'];
+  let projects = [];
+  let sel = 0;
+
+  // ===== motywy =====
+  function setTheme(t) {
+    if (!THEMES.includes(t)) t = 'green';
+    document.body.className = 't-' + t;
+    themesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    try { localStorage.setItem('theme', t); } catch {}
+  }
+  themesEl.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b) setTheme(b.dataset.t);
+  });
+  let saved = null;
+  try { saved = localStorage.getItem('theme'); } catch {}
+  setTheme(saved || 'green');
+
+  // Format linii: "https://github.com/user/repo | opis" (opis opcjonalny).
+  // Pusta linia oraz linie zaczynające się od ; lub # są pomijane.
+  function parseIni(text) {
+    const result = [];
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith(';') || line.startsWith('#')) continue;
+
+      const [left, ...rest] = line.split('|');
+      let target = left.trim();
+      const desc = rest.join('|').trim();
+
+      if (!/^https?:\/\//i.test(target)) {
+        target = 'https://github.com/' + target.replace(/^\/+/, '');
+      }
+
+      let url;
+      try { url = new URL(target); } catch { continue; }
+
+      const name = url.pathname.replace(/^\/+|\/+$/g, '') || url.hostname;
+      result.push({ name, url: url.href, desc });
+    }
+    return result;
+  }
+
+  function render() {
+    listEl.innerHTML = '';
+    projects.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.className = i === sel ? 'sel' : '';
+      li.textContent = `${i === sel ? '>' : ' '} ${String(i + 1).padStart(2, '0')}. ${p.name}`;
+      if (p.desc) {
+        const span = document.createElement('span');
+        span.className = 'desc';
+        span.textContent = '  - ' + p.desc;
+        li.appendChild(span);
+      }
+      li.addEventListener('click', () => {
+        if (sel === i) open(i);
+        else { sel = i; render(); }
+      });
+      listEl.appendChild(li);
+    });
+
+    const current = projects[sel];
+    detailsEl.textContent = current ? `> ${current.url}` : '';
+    countEl.textContent = `${projects.length} POZ.`;
+  }
+
+  function open(i) {
+    const p = projects[i];
+    if (p) window.open(p.url, '_blank', 'noopener');
+  }
+
+  function loadText(text) {
+    projects = parseIni(text);
+    sel = 0;
+    msgEl.textContent = projects.length ? '' : 'Brak projektow w pliku projects.ini.';
+    render();
+  }
+
+  async function loadFromServer() {
+    try {
+      const res = await fetch('projects.ini', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      loadText(await res.text());
+      fallbackEl.hidden = true;
+    } catch (err) {
+      msgEl.textContent = 'Nie mozna wczytac projects.ini. Uruchom przez serwer HTTP lub wybierz plik ponizej.';
+      fallbackEl.hidden = false;
+    }
+  }
+
+  fileEl.addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (file) loadText(await file.text());
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key >= '1' && e.key <= '4') { setTheme(THEMES[+e.key - 1]); return; }
+    if (e.key === 'r' || e.key === 'R') { loadFromServer(); return; }
+    if (!projects.length) return;
+    if (e.key === 'ArrowDown') {
+      sel = (sel + 1) % projects.length; render(); e.preventDefault();
+    } else if (e.key === 'ArrowUp') {
+      sel = (sel - 1 + projects.length) % projects.length; render(); e.preventDefault();
+    } else if (e.key === 'Enter') {
+      open(sel);
+    }
+  });
+
+  loadFromServer();
+</script>
+</body>
+</html>
