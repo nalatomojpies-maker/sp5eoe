@@ -90,7 +90,7 @@
   #list li .desc { color: var(--dim); }
   #list li.sel .desc { color: var(--hl-fg); }
 
-  .details { margin-top: 12px; min-height: 2.4em; word-break: break-all; white-space: pre-line; color: var(--fg); }
+  .details { margin-top: 12px; min-height: 1.2em; word-break: break-all; color: var(--fg); }
   .msg { margin-top: 8px; color: var(--msg); text-shadow: none; }
   #fallback { margin-top: 10px; }
   #fallback input { color: var(--text); font-family: inherit; font-size: inherit; }
@@ -218,6 +218,12 @@
       const li = document.createElement('li');
       li.className = i === sel ? 'sel' : '';
       li.textContent = `${i === sel ? '>' : ' '} ${String(i + 1).padStart(2, '0')}. ${p.name}`;
+      if (p.desc) {
+        const span = document.createElement('span');
+        span.className = 'desc';
+        span.textContent = '  - ' + p.desc;
+        li.appendChild(span);
+      }
       li.addEventListener('click', () => {
         if (sel === i) open(i);
         else { sel = i; render(); }
@@ -226,9 +232,7 @@
     });
 
     const current = projects[sel];
-    detailsEl.textContent = current
-      ? (current.desc ? `> ${current.desc}\n> ${current.url}` : `> ${current.url}`)
-      : '';
+    detailsEl.textContent = current ? `> ${current.url}` : '';
     countEl.textContent = `${projects.length} POZ.`;
   }
 
