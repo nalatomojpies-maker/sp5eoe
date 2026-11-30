@@ -9,7 +9,7 @@ Strona w stylu DOS, która wczytuje projekty z pliku `projects.ini`.
 Edytuj `projects.ini`, jeden projekt w linii:
 
 ```
-https://github.com/wlasciciel/repo | opcjonalny opis
+https://github.com/wlasciciel/repo | nazwa | opis
 wlasciciel/repo
 ```
 

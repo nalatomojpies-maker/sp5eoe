@@ -185,7 +185,10 @@
   try { saved = localStorage.getItem('theme'); } catch {}
   setTheme(saved || 'green');
 
-  // Format linii: "https://github.com/user/repo | opis" (opis opcjonalny).
+  // Format linii:
+  //   https://github.com/user/repo | nazwa | opis   (nazwa wyświetlana + opis)
+  //   https://github.com/user/repo | opis           (nazwa z adresu repozytorium)
+  //   https://github.com/user/repo                  (sam link)
   // Pusta linia oraz linie zaczynające się od ; lub # są pomijane.
   function parseIni(text) {
     const result = [];
@@ -193,9 +196,12 @@
       const line = raw.trim();
       if (!line || line.startsWith(';') || line.startsWith('#')) continue;
 
-      const [left, ...rest] = line.split('|');
-      let target = left.trim();
-      const desc = rest.join('|').trim();
+      const [left, ...rest] = line.split('|').map(s => s.trim());
+      let target = left;
+      let label = '';
+      let desc = '';
+      if (rest.length >= 2) { label = rest[0]; desc = rest.slice(1).join(' | '); }
+      else if (rest.length === 1) { desc = rest[0]; }
 
       if (!/^https?:\/\//i.test(target)) {
         target = 'https://github.com/' + target.replace(/^\/+/, '');
@@ -206,7 +212,7 @@
 
       // w menu tylko nazwa repozytorium (ostatni człon adresu), bez właściciela
       const parts = url.pathname.split('/').filter(Boolean);
-      const name = parts[1] || parts[0] || url.hostname;
+      const name = label || parts[1] || parts[0] || url.hostname;
       result.push({ name, url: url.href, desc });
     }
     return result;
