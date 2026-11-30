@@ -34,17 +34,20 @@
 
   /* ===== UKŁAD ===== */
   * { box-sizing: border-box; }
-  html, body { min-height: 100%; }
+  html { height: 100%; }
   body {
     margin: 0;
+    min-height: 100vh;
     background: var(--page);
     color: var(--text);
     font-family: 'VT323', 'Courier New', monospace;
-    font-size: 22px;
+    /* rozmiar tekstu rośnie razem z oknem, żeby strona wypełniała ekran */
+    font-size: clamp(19px, 1.1vw + 1.1vh, 34px);
     line-height: 1.15;
     display: flex;
     justify-content: center;
-    padding: 24px 12px;
+    align-items: center;
+    padding: clamp(12px, 3vh, 48px) clamp(10px, 3vw, 48px);
     text-shadow: var(--glow);
     transition: background .2s;
   }
@@ -58,27 +61,27 @@
     background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,var(--scan)) 2px 3px);
   }
 
-  .screen { width: min(860px, 100%); }
+  .screen { width: min(1300px, 100%); }
 
   .box, .panel {
     border: 3px double var(--border);
     background: var(--bg);
     box-shadow: var(--shadow);
   }
-  .box { padding: 10px 16px; text-align: center; color: var(--fg); }
+  .box { padding: .5em .8em; text-align: center; color: var(--fg); }
   .box h1 {
-    margin: 0 0 6px; font-weight: normal; font-size: 56px;
-    letter-spacing: 6px; line-height: 1; text-shadow: var(--h1-shadow);
+    margin: 0 0 .1em; font-weight: normal; font-size: 3.4em;
+    letter-spacing: .12em; line-height: 1; text-shadow: var(--h1-shadow);
   }
   .box .sub { color: var(--dim); }
 
-  .panel { padding: 10px 14px 14px; margin-top: 18px; }
+  .panel { padding: .5em .7em .7em; margin-top: .8em; }
   .titlebar, .status {
     background: var(--bar-bg); color: var(--bar-fg); text-shadow: none;
     padding: 0 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
   }
   .titlebar { margin-bottom: 8px; }
-  .t-nc .titlebar { background: transparent; color: #ffff55; justify-content: center; margin-top: -24px; }
+  .t-nc .titlebar { background: transparent; color: #ffff55; justify-content: center; margin-top: -1.05em; }
   .t-nc .titlebar span { background: #0000aa; padding: 0 6px; }
 
   #list { list-style: none; margin: 0; padding: 0; }
@@ -97,7 +100,7 @@
   #fallback { margin-top: 10px; }
   #fallback input { color: var(--text); font-family: inherit; font-size: inherit; }
 
-  .status { margin-top: 18px; }
+  .status { margin-top: .8em; }
   .t-nc .status { box-shadow: var(--shadow); }
 
   /* ===== MOTYW MAC: biały, 1-bitowy, w stylu klasycznego Macintosha ===== */
@@ -118,10 +121,10 @@
   .t-mac .wintitle, .t-mac .titlebar {
     background: repeating-linear-gradient(to bottom, #fff 0 2px, #000 2px 3px) 0 3px / 100% calc(100% - 6px) no-repeat, #fff;
     border-bottom: 2px solid #000;
-    margin: 0 -16px 10px;
+    margin: 0 -.8em .5em;
     justify-content: center;
   }
-  .t-mac .titlebar { margin: 0 -14px 8px; }
+  .t-mac .titlebar { margin: 0 -.7em .4em; }
   .wintitle { display: none; }
   .t-mac .wintitle { display: flex; }
   .t-mac .wintitle span, .t-mac .titlebar span { background: #fff; padding: 0 8px; line-height: 1.2; }
@@ -145,8 +148,7 @@
   @keyframes blink { 50% { opacity: 0; } }
 
   @media (max-width: 600px) {
-    body { font-size: 20px; }
-    .box h1 { font-size: 40px; }
+    .box h1 { font-size: 2.4em; }
   }
 </style>
 </head>
