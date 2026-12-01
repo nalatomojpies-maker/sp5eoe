@@ -1,5 +1,5 @@
 /* =====================================================
-   RETRO BLOX - ukryta gra (sokoban) na stronie SP5EOE
+   MAIRO BLOX - ukryta gra (sokoban) na stronie SP5EOE
    Wejście: przeklikaj wszystkie motywy i kliknij GOTOWY.
    ===================================================== */
 (function () {
@@ -434,7 +434,9 @@
     const panel = document.querySelector('.panel');
     const titleSpans = panel.querySelectorAll('.titlebar span');
     const statusSpan = document.querySelector('.status span');
+    const h1 = document.querySelector('.box h1');
     saved = {
+      h1: h1.textContent,
       panelMin: panel.style.minHeight,
       t0: titleSpans[0].textContent,
       t1: titleSpans[1].textContent,
@@ -444,8 +446,9 @@
     panel.style.minHeight = panel.offsetHeight + 'px';
     saved.hidden.forEach(([c]) => { c.hidden = true; });
     titleSpans[0].textContent = 'C:\\GAMES\\BLOX.EXE';
-    titleSpans[1].textContent = 'RETRO BLOX';
-    statusSpan.innerHTML = '&larr;&uarr;&darr;&rarr; RUCH &nbsp; U COFNIJ &nbsp; R RESET &nbsp; ESC WYJSCIE';
+    titleSpans[1].textContent = 'MAIRO BLOX';
+    statusSpan.innerHTML = '';
+    h1.textContent = 'MAIRO BLOX';
 
     const wrap = document.createElement('div');
     wrap.className = 'blox';
@@ -454,10 +457,6 @@
       '<div class="blox-board"><canvas></canvas></div>' +
       '<div class="blox-msg"></div>' +
       '<div class="blox-pad">' +
-        '<button data-a="L" aria-label="w lewo">&#9664;</button>' +
-        '<button data-a="U" aria-label="w gore">&#9650;</button>' +
-        '<button data-a="D" aria-label="w dol">&#9660;</button>' +
-        '<button data-a="R" aria-label="w prawo">&#9654;</button>' +
         '<button data-a="undo">COFNIJ</button>' +
         '<button data-a="reset">RESET</button>' +
         '<button data-a="exit">WYJDZ</button>' +
@@ -508,6 +507,7 @@
     titleSpans[0].textContent = saved.t0;
     titleSpans[1].textContent = saved.t1;
     document.querySelector('.status span').innerHTML = saved.status;
+    document.querySelector('.box h1').textContent = saved.h1;
   }
 
   function act(a) {
