@@ -88,13 +88,23 @@
      '    #######'],
   ];
 
-  // ---------- grafika: paleta w stylu kart EGA ----------
-  const PAL = {
-    K: '#000000', B: '#0000aa', G: '#00aa00', C: '#00aaaa', R: '#aa0000',
-    M: '#aa00aa', N: '#aa5500', L: '#aaaaaa', D: '#555555', b: '#5555ff',
-    g: '#55ff55', c: '#55ffff', r: '#ff5555', m: '#ff55ff', Y: '#ffff55',
-    W: '#ffffff', O: '#d98a3d', Z: '#5a2a00', S: '#ffc890', H: '#7a4a1a',
-    E: '#1a1a2a',
+  // ---------- grafika: 4 kolory na motyw ----------
+  // 0 = tło, 1 = ciemny, 2 = średni, 3 = jasny (kolory wzięte z motywu strony)
+  const THEME_PAL = {
+    green: ['#000000', '#0d4a1c', '#1d9a40', '#33ff66'],
+    amber: ['#0d0700', '#5a3a00', '#a86f00', '#ffb000'],
+    nc:    ['#0000aa', '#00aaaa', '#55ffff', '#ffffff'],
+    bbs:   ['#000000', '#aa00aa', '#ff55ff', '#55ffff'],
+    mac:   ['#ffffff', '#aaaaaa', '#555555', '#000000'],
+  };
+  // który znak w rysunku ma który z 4 kolorów
+  const MAP = {
+    wall:  { r: 2, R: 1, K: 0 },
+    floor: { E: 0, D: 1 },
+    goal:  { Y: 3, m: 2, c: 3 },
+    box:   { K: 0, O: 2, N: 1, Z: 0, W: 3 },
+    boxOk: { K: 0, g: 3, G: 2, E: 1, Y: 0 },
+    hero:  { r: 3, Y: 2, L: 2, H: 1, D: 1, S: 3, K: 0, C: 2, c: 3, B: 1 },
   };
   const T = 16; // rozmiar kafelka w pikselach
 
@@ -209,7 +219,7 @@
       '   CCCCCCCCC    ',
       '    DDD DDD     ',
       '    DDD DDD     ',
-      '   KKKK KKKK    ',
+      '   BBBB BBBB    ',
     ],
     hero1: [
       '       r        ',
@@ -226,20 +236,20 @@
       '  SCcCCCCCcCS   ',
       '   CCCCCCCCC    ',
       '   DDD   DDD    ',
-      '  KDDD   DDDK   ',
-      '  KKK     KKK   ',
+      '  BDDD   DDDB   ',
+      '  BBB     BBB   ',
     ],
   };
 
-  function makeSprite(rows, flip) {
+  function makeSprite(rows, flip, map, pal) {
     const c = document.createElement('canvas');
     c.width = T; c.height = T;
     const x = c.getContext('2d');
     rows.forEach((row, j) => {
       for (let i = 0; i < T; i++) {
         const ch = row[flip ? T - 1 - i : i];
-        if (ch && ch !== ' ' && PAL[ch]) {
-          x.fillStyle = PAL[ch];
+        if (ch && ch !== ' ' && map[ch] !== undefined) {
+          x.fillStyle = pal[map[ch]];
           x.fillRect(i, j, 1, 1);
         }
       }
@@ -247,15 +257,29 @@
     return c;
   }
 
-  let SP = null;
-  function sprites() {
-    if (SP) return SP;
-    SP = {};
-    for (const k in SPR) SP[k] = makeSprite(SPR[k], false);
-    SP.hero0L = makeSprite(SPR.hero0, true);
-    SP.hero1L = makeSprite(SPR.hero1, true);
-    return SP;
+  function currentTheme() {
+    const m = document.body.className.match(/t-(\w+)/);
+    return m && THEME_PAL[m[1]] ? m[1] : 'nc';
   }
+
+  const cache = {};
+  function sprites() {
+    const t = currentTheme();
+    if (cache[t]) return cache[t];
+    const pal = THEME_PAL[t];
+    const sp = {};
+    for (const k in SPR) {
+      const map = MAP[k.startsWith('hero') ? 'hero' : k];
+      sp[k] = makeSprite(SPR[k], false, map, pal);
+    }
+    sp.hero0L = makeSprite(SPR.hero0, true, MAP.hero, pal);
+    sp.hero1L = makeSprite(SPR.hero1, true, MAP.hero, pal);
+    return (cache[t] = sp);
+  }
+
+  // zmiana motywu w trakcie gry od razu przerysowuje planszę
+  new MutationObserver(() => { if (active) draw(); })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   // ---------- stan gry ----------
   let active = false;
