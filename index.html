@@ -164,6 +164,13 @@
   }
   .t-green .blox-win, .t-amber .blox-win, .t-bbs .blox-win { background: var(--page); }
   .t-mac .blox-win { border: 2px solid #000; }
+  .blox-score { text-align: center; color: var(--text); }
+  .blox-score[hidden] { display: none; }
+  .blox-score-title { color: var(--fg); font-size: 1.6em; letter-spacing: .15em; text-shadow: var(--h1-shadow); }
+  .blox-score pre { font: inherit; margin: .3em 0; text-align: left; display: inline-block; }
+  .blox-score .better { color: var(--msg); }
+  .blox-score .worse { color: var(--dim); }
+  .blox-score-verdict { color: var(--msg); }
   .blox-win[hidden] { display: none; }
   .blox-board canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
   .blox-msg { min-height: 1.2em; color: var(--msg); text-align: center; }

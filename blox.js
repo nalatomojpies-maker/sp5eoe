@@ -342,18 +342,20 @@
     moves++; step ^= 1;
     if ([...goals].every(g => boxes.has(g))) {
       won = true;
+      recordLevel(lvl, moves, pushes);
       if (lvl + 1 < LEVELS.length) saveProgress(lvl + 1);
       else {
         saveProgress(0);                       // cała gra ukończona: następnym razem od początku
+        finishRun();
         clearTimeout(winTimer);
-        winTimer = setTimeout(stop, 5000);     // po 5 s powrót do menu
+        winTimer = setTimeout(showScore, 5000); // po 5 s tabela punktów
       }
     }
     draw(); info();
   }
 
   function undo() {
-    if (won || !history.length) return;
+    if (won || scoreShown || !history.length) return;
     const h = history.pop();
     if (h.pushed) {
       boxes.delete(key(player.x + h.dx, player.y + h.dy));
@@ -367,6 +369,7 @@
 
   function next() {
     if (lvl + 1 < LEVELS.length) loadLevel(lvl + 1);
+    else if (!scoreShown) showScore();
     else stop();
   }
 
@@ -376,6 +379,92 @@
     let n = 0;
     try { n = parseInt(localStorage.getItem('blox-level') || '0', 10) || 0; } catch {}
     return Math.min(Math.max(n, 0), LEVELS.length - 1);
+  }
+
+  // ---------- punktacja ----------
+  // run  = wyniki bieżącego przejścia gry (ruchy i pchnięcia na każdej planszy)
+  // prev = wyniki poprzedniego ukończonego przejścia, do porównania
+  function readJSON(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }
+  function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+  let lastRun = null, lastPrev = null, scoreShown = false;
+
+  function recordLevel(i, m, p) {
+    const run = readJSON('blox-run') || [];
+    run[i] = { m, p };
+    writeJSON('blox-run', run);
+  }
+
+  function finishRun() {
+    lastRun = readJSON('blox-run') || [];
+    lastPrev = readJSON('blox-prev');
+    writeJSON('blox-prev', lastRun);   // to przejście staje się punktem odniesienia na następny raz
+    writeJSON('blox-run', []);
+  }
+
+  const pad = (v, n) => String(v).padStart(n);
+
+  function showScore() {
+    if (!active) return;
+    clearTimeout(winTimer);
+    scoreShown = true;
+    el.win.hidden = true;
+    el.canvas.style.display = 'none';
+    const run = lastRun || [], prev = lastPrev;
+    let sum = 0, sumP = 0, sumPrev = 0, prevOk = !!prev;
+    const lines = [];
+    lines.push(prev ? ' NR  RUCHY PCHN.  POPRZ.' : ' NR  RUCHY PCHN.');
+    for (let i = 0; i < LEVELS.length; i++) {
+      const r = run[i];
+      const m = r ? r.m : '-', p = r ? r.p : '-';
+      if (r) { sum += r.m; sumP += r.p; }
+      let line = `${pad(i + 1, 3)} ${pad(m, 6)} ${pad(p, 5)}`;
+      let cls = '';
+      if (prev) {
+        const q = prev[i];
+        if (q && r) {
+          sumPrev += q.m;
+          const d = r.m - q.m;
+          line += ` ${pad(q.m, 6)} ` + (d < 0 ? `\u25B2${-d}` : d > 0 ? `\u25BC${d}` : '=');
+          cls = d < 0 ? 'better' : d > 0 ? 'worse' : '';
+        } else { prevOk = false; line += `${pad('-', 7)}`; }
+      }
+      lines.push({ text: line, cls });
+    }
+    lines.push(prev ? ' -----------------------' : ' ----------------');
+    lines.push(`SUMA ${pad(sum, 5)} ${pad(sumP, 5)}` + (prev && prevOk ? ` ${pad(sumPrev, 6)}` : ''));
+
+    let verdict;
+    if (!prev) verdict = 'PIERWSZE PRZEJSCIE - WYNIK ZAPISANY';
+    else if (!prevOk) verdict = 'WYNIK ZAPISANY';
+    else if (sum < sumPrev) verdict = `BYLES LEPSZY O ${sumPrev - sum} RUCHOW!`;
+    else if (sum > sumPrev) verdict = `TYM RAZEM GORZEJ O ${sum - sumPrev} RUCHOW`;
+    else verdict = 'TAKI SAM WYNIK JAK POPRZEDNIO';
+
+    el.score.innerHTML = '';
+    const title = document.createElement('div');
+    title.className = 'blox-score-title';
+    title.textContent = 'PUNKTACJA';
+    el.score.appendChild(title);
+    const pre = document.createElement('pre');
+    lines.forEach(l => {
+      const span = document.createElement('span');
+      if (typeof l === 'string') span.textContent = l;
+      else { span.textContent = l.text; if (l.cls) span.className = l.cls; }
+      pre.appendChild(span);
+      pre.appendChild(document.createTextNode('\n'));
+    });
+    el.score.appendChild(pre);
+    const v = document.createElement('div');
+    v.className = 'blox-score-verdict';
+    v.textContent = verdict;
+    el.score.appendChild(v);
+    el.score.hidden = false;
+    // na ekranie punktacji zostaje tylko WYJDZ
+    el.wrap.querySelectorAll('.blox-pad button').forEach(b => { b.hidden = b.dataset.a !== 'exit'; });
+
+    el.info.textContent = 'MAIRO BLOX - KONIEC GRY';
+    el.msg.textContent = 'ENTER / DOTKNIJ = MENU';
   }
 
   // ---------- rysowanie ----------
@@ -418,7 +507,7 @@
     if (won) {
       el.msg.textContent = lvl + 1 < LEVELS.length
         ? 'PLANSZA UKONCZONA!  ENTER / DOTKNIJ = DALEJ'
-        : 'POWROT DO MENU ZA 5 SEKUND...';
+        : 'ZA CHWILE PUNKTACJA...';
     } else {
       el.msg.textContent = '';
     }
@@ -465,7 +554,8 @@
     wrap.className = 'blox';
     wrap.innerHTML =
       '<div class="blox-info"></div>' +
-      '<div class="blox-board"><canvas></canvas><div class="blox-win" hidden>WYGRANA :)</div></div>' +
+      '<div class="blox-board"><canvas></canvas><div class="blox-win" hidden>WYGRANA :)</div>' +
+      '<div class="blox-score" hidden></div></div>' +
       '<div class="blox-msg"></div>' +
       '<div class="blox-pad">' +
         '<button data-a="undo">COFNIJ</button>' +
@@ -479,6 +569,7 @@
       info: wrap.querySelector('.blox-info'),
       msg: wrap.querySelector('.blox-msg'),
       win: wrap.querySelector('.blox-win'),
+      score: wrap.querySelector('.blox-score'),
     };
 
     wrap.querySelector('.blox-pad').addEventListener('click', e => {
@@ -505,6 +596,7 @@
     board.addEventListener('click', () => { if (won) next(); });
 
     active = true;
+    scoreShown = false;
     loadLevel(loadProgress());
   }
 
@@ -530,7 +622,7 @@
     else if (a === 'U') tryMove(0, -1);
     else if (a === 'D') tryMove(0, 1);
     else if (a === 'undo') undo();
-    else if (a === 'reset') loadLevel(lvl);
+    else if (a === 'reset') { if (!scoreShown) loadLevel(lvl); }
     else if (a === 'exit') stop();
     else if (a === 'next') next();
   }
