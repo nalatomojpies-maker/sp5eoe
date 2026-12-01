@@ -548,7 +548,9 @@
     titleSpans[1].textContent = 'MAIRO BLOX';
     statusSpan.innerHTML = '';
     document.querySelector('.status').style.display = 'none';
-    h1.textContent = 'MAIRO BLOX';
+    h1.textContent = "IT'S ME MAIRO!";
+    h1.classList.add('blox-h1');
+    document.querySelector('.box .sub').style.display = 'none';
 
     const wrap = document.createElement('div');
     wrap.className = 'blox';
@@ -613,6 +615,8 @@
     titleSpans[1].textContent = saved.t1;
     document.querySelector('.status span').innerHTML = saved.status;
     document.querySelector('.box h1').textContent = saved.h1;
+    document.querySelector('.box h1').classList.remove('blox-h1');
+    document.querySelector('.box .sub').style.display = '';
     document.querySelector('.status').style.display = '';
   }
 
