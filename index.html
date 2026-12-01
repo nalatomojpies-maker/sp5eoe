@@ -180,6 +180,8 @@
     padding: 0 10px; min-width: 2.2em; cursor: pointer; text-shadow: none;
   }
   #ready.armed { cursor: pointer; }
+  /* po odblokowaniu gry kursor przy GOTOWY miga 2x szybciej */
+  #ready.armed .cursor { animation-duration: .5s; }
 </style>
 </head>
 <body class="t-nc">
