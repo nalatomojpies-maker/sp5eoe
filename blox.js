@@ -448,6 +448,7 @@
     titleSpans[0].textContent = 'C:\\GAMES\\BLOX.EXE';
     titleSpans[1].textContent = 'MAIRO BLOX';
     statusSpan.innerHTML = '';
+    document.querySelector('.status').style.display = 'none';
     h1.textContent = 'MAIRO BLOX';
 
     const wrap = document.createElement('div');
@@ -508,6 +509,7 @@
     titleSpans[1].textContent = saved.t1;
     document.querySelector('.status span').innerHTML = saved.status;
     document.querySelector('.box h1').textContent = saved.h1;
+    document.querySelector('.status').style.display = '';
   }
 
   function act(a) {
