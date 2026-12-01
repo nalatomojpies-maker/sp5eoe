@@ -1,0 +1,520 @@
+/* =====================================================
+   RETRO BLOX - ukryta gra (sokoban) na stronie SP5EOE
+   Wejście: przeklikaj wszystkie motywy i kliknij GOTOWY.
+   ===================================================== */
+(function () {
+  'use strict';
+
+  // ---------- plansze ----------
+  // # ściana, spacja podłoga, . cel, $ skrzynka, * skrzynka na celu, @ gracz, + gracz na celu
+  const LEVELS = [
+    ['#####',
+     '#   #',
+     '# $ #',
+     '# .@#',
+     '#####'],
+    ['########',
+     '#      #',
+     '# .$.  #',
+     '# $@$  #',
+     '# .$.  #',
+     '#      #',
+     '#      #',
+     '########'],
+    ['######',
+     '# .$@#',
+     '# # $##',
+     '# #   #',
+     '###  .#',
+     '  #####'],
+    ['  #####',
+     '###   #',
+     '#.@$  #',
+     '### $.#',
+     '#.##$ #',
+     '# # . ##',
+     '#$ *$$.#',
+     '#   .  #',
+     '########'],
+    ['#######',
+     '#    @#',
+     '# $##.#',
+     '#   # #',
+     '# $  .#',
+     '###   #',
+     '  #####'],
+    ['########',
+     '#.     #',
+     '#   #$##',
+     '# . # ##',
+     '# $  @ #',
+     '#      #',
+     '########'],
+    ['########',
+     '#.#  # #',
+     '# .    #',
+     '# #    #',
+     '# # ## #',
+     '#$$    #',
+     '#@$  . #',
+     '########'],
+    ['#########',
+     '#.      #',
+     '#    #  #',
+     '#.  #@$ #',
+     '#    $  #',
+     '# #.    #',
+     '#   $ # #',
+     '#     # #',
+     '#########'],
+    ['#######',
+     '#     ###',
+     '# $@$$# #',
+     '## ## . #',
+     '#   #  .#',
+     '# ##  . #',
+     '# #     #',
+     '#########'],
+    ['    #####',
+     '    #   #',
+     '    #$  #',
+     '  ###  $##',
+     '  #  $ $ #',
+     '### # ## #   ######',
+     '#   # ## #####  ..#',
+     '# $  $          ..#',
+     '##### ### #@##  ..#',
+     '    #     #########',
+     '    #######'],
+  ];
+
+  // ---------- grafika: paleta w stylu kart EGA ----------
+  const PAL = {
+    K: '#000000', B: '#0000aa', G: '#00aa00', C: '#00aaaa', R: '#aa0000',
+    M: '#aa00aa', N: '#aa5500', L: '#aaaaaa', D: '#555555', b: '#5555ff',
+    g: '#55ff55', c: '#55ffff', r: '#ff5555', m: '#ff55ff', Y: '#ffff55',
+    W: '#ffffff', O: '#d98a3d', Z: '#5a2a00', S: '#ffc890', H: '#7a4a1a',
+    E: '#1a1a2a',
+  };
+  const T = 16; // rozmiar kafelka w pikselach
+
+  // każdy znak = jeden piksel, spacja = przezroczysty
+  const SPR = {
+    wall: [
+      'rrrrrrrKrrrrrrrK',
+      'RRRRRRRKRRRRRRRK',
+      'RRRRRRRKRRRRRRRK',
+      'KKKKKKKKKKKKKKKK',
+      'rrrKrrrrrrrKrrrr',
+      'RRRKRRRRRRRKRRRR',
+      'RRRKRRRRRRRKRRRR',
+      'KKKKKKKKKKKKKKKK',
+      'rrrrrrrKrrrrrrrK',
+      'RRRRRRRKRRRRRRRK',
+      'RRRRRRRKRRRRRRRK',
+      'KKKKKKKKKKKKKKKK',
+      'rrrKrrrrrrrKrrrr',
+      'RRRKRRRRRRRKRRRR',
+      'RRRKRRRRRRRKRRRR',
+      'KKKKKKKKKKKKKKKK',
+    ],
+    floor: [
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEDEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEDEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+      'EEEEEEEEEEEEEEEE',
+    ],
+    goal: [
+      '                ',
+      '                ',
+      '                ',
+      '       YY       ',
+      '      YmmY      ',
+      '     Ym  mY     ',
+      '    Ym    mY    ',
+      '   Ym  cc  mY   ',
+      '   Ym  cc  mY   ',
+      '    Ym    mY    ',
+      '     Ym  mY     ',
+      '      YmmY      ',
+      '       YY       ',
+      '                ',
+      '                ',
+      '                ',
+    ],
+    // drewniana skrzynka ze znakiem zapytania
+    box: [
+      ' KKKKKKKKKKKKKK ',
+      'KOOOOOOOOOOOOOOK',
+      'KONNNNNNNNNNNNZK',
+      'KONNNWWWWWNNNNZK',
+      'KONNWWKKKWWNNNZK',
+      'KONNWWKNNWWKNNZK',
+      'KONNNKKNNWWKNNZK',
+      'KONNNNNNWWKKNNZK',
+      'KONNNNNWWKKNNNZK',
+      'KONNNNNWWKNNNNZK',
+      'KONNNNNNKKNNNNZK',
+      'KONNNNNWWNNNNNZK',
+      'KONNNNNWWKNNNNZK',
+      'KONNNNNNKKNNNNZK',
+      'KOZZZZZZZZZZZZZK',
+      ' KKKKKKKKKKKKKK ',
+    ],
+    // skrzynka na polu docelowym (zielona, z „ptaszkiem”)
+    boxOk: [
+      ' KKKKKKKKKKKKKK ',
+      'KggggggggggggggK',
+      'KgGGGGGGGGGGGGEK',
+      'KgGGGGGGGGGGGGEK',
+      'KgGGGGGGGGGYYGEK',
+      'KgGGGGGGGGYYKGEK',
+      'KgGGGGGGGYYKGGEK',
+      'KgGGYYGGYYKGGGEK',
+      'KgGGKYYYYKGGGGEK',
+      'KgGGGKYYKGGGGGEK',
+      'KgGGGGKKGGGGGGEK',
+      'KgGGGGGGGGGGGGEK',
+      'KgGGGGGGGGGGGGEK',
+      'KgGGGGGGGGGGGGEK',
+      'KgEEEEEEEEEEEEEK',
+      ' KKKKKKKKKKKKKK ',
+    ],
+    // bohater: krótkofalowiec z anteną i słuchawkami (dwie klatki chodu)
+    hero0: [
+      '       r        ',
+      '      rYr       ',
+      '       L        ',
+      '       L        ',
+      '     HHHHH      ',
+      '   DHHHHHHHD    ',
+      '  LDSSSSSSSDL   ',
+      '  LDSKSSSKSDL   ',
+      '   DSSSSSSSD    ',
+      '     SSKSS      ',
+      '   CCCCCCCCC    ',
+      '  SCcCCCCCcCS   ',
+      '   CCCCCCCCC    ',
+      '    DDD DDD     ',
+      '    DDD DDD     ',
+      '   KKKK KKKK    ',
+    ],
+    hero1: [
+      '       r        ',
+      '      rYr       ',
+      '       L        ',
+      '       L        ',
+      '     HHHHH      ',
+      '   DHHHHHHHD    ',
+      '  LDSSSSSSSDL   ',
+      '  LDSKSSSKSDL   ',
+      '   DSSSSSSSD    ',
+      '     SSKSS      ',
+      '   CCCCCCCCC    ',
+      '  SCcCCCCCcCS   ',
+      '   CCCCCCCCC    ',
+      '   DDD   DDD    ',
+      '  KDDD   DDDK   ',
+      '  KKK     KKK   ',
+    ],
+  };
+
+  function makeSprite(rows, flip) {
+    const c = document.createElement('canvas');
+    c.width = T; c.height = T;
+    const x = c.getContext('2d');
+    rows.forEach((row, j) => {
+      for (let i = 0; i < T; i++) {
+        const ch = row[flip ? T - 1 - i : i];
+        if (ch && ch !== ' ' && PAL[ch]) {
+          x.fillStyle = PAL[ch];
+          x.fillRect(i, j, 1, 1);
+        }
+      }
+    });
+    return c;
+  }
+
+  let SP = null;
+  function sprites() {
+    if (SP) return SP;
+    SP = {};
+    for (const k in SPR) SP[k] = makeSprite(SPR[k], false);
+    SP.hero0L = makeSprite(SPR.hero0, true);
+    SP.hero1L = makeSprite(SPR.hero1, true);
+    return SP;
+  }
+
+  // ---------- stan gry ----------
+  let active = false;
+  let lvl = 0, W = 0, H = 0;
+  let walls, floor, goals, boxes, player, moves, pushes, history, won;
+  let facingLeft = false, step = 0;
+  const key = (x, y) => y * 100 + x;
+
+  function loadLevel(i) {
+    lvl = i;
+    const rows = LEVELS[i];
+    H = rows.length;
+    W = Math.max(...rows.map(r => r.length));
+    walls = new Set(); goals = new Set(); boxes = new Set(); floor = new Set();
+    const open = new Set();
+    rows.forEach((row, y) => {
+      for (let x = 0; x < W; x++) {
+        const ch = row[x] || ' ';
+        const k = key(x, y);
+        if (ch === '#') { walls.add(k); continue; }
+        open.add(k);
+        if (ch === '.' || ch === '*' || ch === '+') goals.add(k);
+        if (ch === '$' || ch === '*') boxes.add(k);
+        if (ch === '@' || ch === '+') player = { x, y };
+      }
+    });
+    // podłoga = to, do czego da się dojść od gracza; reszta jest „na zewnątrz”
+    const stack = [player];
+    floor.add(key(player.x, player.y));
+    while (stack.length) {
+      const p = stack.pop();
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const n = { x: p.x + dx, y: p.y + dy };
+        const k = key(n.x, n.y);
+        if (open.has(k) && !floor.has(k)) { floor.add(k); stack.push(n); }
+      }
+    }
+    moves = 0; pushes = 0; history = []; won = false; facingLeft = false; step = 0;
+    fit();
+    draw();
+    info();
+  }
+
+  function tryMove(dx, dy) {
+    if (won) return;
+    if (dx) facingLeft = dx < 0;
+    const nx = player.x + dx, ny = player.y + dy;
+    const nk = key(nx, ny);
+    if (walls.has(nk) || !floor.has(nk)) { draw(); return; }
+    let pushed = false;
+    if (boxes.has(nk)) {
+      const bk = key(nx + dx, ny + dy);
+      if (walls.has(bk) || !floor.has(bk) || boxes.has(bk)) { draw(); return; }
+      boxes.delete(nk); boxes.add(bk); pushed = true; pushes++;
+    }
+    history.push({ x: player.x, y: player.y, dx, dy, pushed });
+    player = { x: nx, y: ny };
+    moves++; step ^= 1;
+    if ([...goals].every(g => boxes.has(g))) {
+      won = true;
+      saveProgress(lvl + 1);
+    }
+    draw(); info();
+  }
+
+  function undo() {
+    if (won || !history.length) return;
+    const h = history.pop();
+    if (h.pushed) {
+      boxes.delete(key(player.x + h.dx, player.y + h.dy));
+      boxes.add(key(player.x, player.y));
+      pushes--;
+    }
+    player = { x: h.x, y: h.y };
+    moves--; step ^= 1;
+    draw(); info();
+  }
+
+  function next() {
+    if (lvl + 1 < LEVELS.length) loadLevel(lvl + 1);
+    else { saveProgress(0); stop(); }
+  }
+
+  // ---------- zapis postępu ----------
+  function saveProgress(n) { try { localStorage.setItem('blox-level', String(n)); } catch {} }
+  function loadProgress() {
+    let n = 0;
+    try { n = parseInt(localStorage.getItem('blox-level') || '0', 10) || 0; } catch {}
+    return Math.min(Math.max(n, 0), LEVELS.length - 1);
+  }
+
+  // ---------- rysowanie ----------
+  let el = {};
+  function draw() {
+    const s = sprites();
+    const cv = el.canvas, x = cv.getContext('2d');
+    x.clearRect(0, 0, cv.width, cv.height);
+    for (let y = 0; y < H; y++) {
+      for (let xx = 0; xx < W; xx++) {
+        const k = key(xx, y);
+        const px = xx * T, py = y * T;
+        if (walls.has(k)) {
+          // ścianę rysujemy tylko wtedy, gdy przylega do podłogi
+          let near = false;
+          for (let a = -1; a <= 1 && !near; a++)
+            for (let b = -1; b <= 1; b++) if (floor.has(key(xx + a, y + b))) { near = true; break; }
+          if (near) x.drawImage(s.wall, px, py);
+        } else if (floor.has(k)) {
+          x.drawImage(s.floor, px, py);
+          if (goals.has(k)) x.drawImage(s.goal, px, py);
+        }
+      }
+    }
+    boxes.forEach(k => {
+      const bx = k % 100, by = Math.floor(k / 100);
+      x.drawImage(goals.has(k) ? s.boxOk : s.box, bx * T, by * T);
+    });
+    const hero = (step ? 'hero1' : 'hero0') + (facingLeft ? 'L' : '');
+    x.drawImage(s[hero], player.x * T, player.y * T);
+  }
+
+  function info() {
+    const left = goals.size - [...goals].filter(g => boxes.has(g)).length;
+    el.info.textContent =
+      `PLANSZA ${lvl + 1}/${LEVELS.length}   RUCHY ${moves}   PCHNIECIA ${pushes}   ZOSTALO ${left}`;
+    if (won) {
+      el.msg.textContent = lvl + 1 < LEVELS.length
+        ? 'PLANSZA UKONCZONA!  ENTER / DOTKNIJ = DALEJ'
+        : 'GRATULACJE! WSZYSTKIE PLANSZE UKONCZONE. 73 DE SP5EOE  [ENTER]';
+    } else {
+      el.msg.textContent = '';
+    }
+  }
+
+  function fit() {
+    const cv = el.canvas;
+    cv.width = W * T; cv.height = H * T;
+    const availW = Math.max(100, el.wrap.clientWidth - 4);
+    const maxH = Math.max(200, Math.min(window.innerHeight * 0.55, 420));
+    const sc = Math.max(1, Math.floor(Math.min(availW / cv.width, maxH / cv.height)));
+    const scW = Math.min(availW / cv.width, maxH / cv.height);
+    // całkowita skala, gdy się mieści; inaczej zmniejszamy płynnie
+    const scale = scW >= 1 ? sc : scW;
+    cv.style.width = Math.floor(cv.width * scale) + 'px';
+    cv.style.height = Math.floor(cv.height * scale) + 'px';
+  }
+
+  // ---------- start / wyjście ----------
+  let saved = null;
+  function start() {
+    if (active) return;
+    const panel = document.querySelector('.panel');
+    const titleSpans = panel.querySelectorAll('.titlebar span');
+    const statusSpan = document.querySelector('.status span');
+    saved = {
+      panelMin: panel.style.minHeight,
+      t0: titleSpans[0].textContent,
+      t1: titleSpans[1].textContent,
+      status: statusSpan.innerHTML,
+      hidden: [...panel.children].filter(c => !c.classList.contains('titlebar')).map(c => [c, c.hidden]),
+    };
+    panel.style.minHeight = panel.offsetHeight + 'px';
+    saved.hidden.forEach(([c]) => { c.hidden = true; });
+    titleSpans[0].textContent = 'C:\\GAMES\\BLOX.EXE';
+    titleSpans[1].textContent = 'RETRO BLOX';
+    statusSpan.innerHTML = '&larr;&uarr;&darr;&rarr; RUCH &nbsp; U COFNIJ &nbsp; R RESET &nbsp; ESC WYJSCIE';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'blox';
+    wrap.innerHTML =
+      '<div class="blox-info"></div>' +
+      '<div class="blox-board"><canvas></canvas></div>' +
+      '<div class="blox-msg"></div>' +
+      '<div class="blox-pad">' +
+        '<button data-a="L" aria-label="w lewo">&#9664;</button>' +
+        '<button data-a="U" aria-label="w gore">&#9650;</button>' +
+        '<button data-a="D" aria-label="w dol">&#9660;</button>' +
+        '<button data-a="R" aria-label="w prawo">&#9654;</button>' +
+        '<button data-a="undo">COFNIJ</button>' +
+        '<button data-a="reset">RESET</button>' +
+        '<button data-a="exit">WYJDZ</button>' +
+      '</div>';
+    panel.appendChild(wrap);
+    el = {
+      wrap, panel,
+      canvas: wrap.querySelector('canvas'),
+      info: wrap.querySelector('.blox-info'),
+      msg: wrap.querySelector('.blox-msg'),
+    };
+
+    wrap.querySelector('.blox-pad').addEventListener('click', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      act(b.dataset.a);
+    });
+
+    // przesunięcie palcem po planszy = ruch, dotknięcie po wygranej = dalej
+    let t0 = null;
+    const board = wrap.querySelector('.blox-board');
+    board.addEventListener('touchstart', e => {
+      const t = e.changedTouches[0]; t0 = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    board.addEventListener('touchend', e => {
+      if (!t0) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - t0.x, dy = t.clientY - t0.y;
+      t0 = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) { if (won) next(); return; }
+      if (Math.abs(dx) > Math.abs(dy)) act(dx > 0 ? 'R' : 'L'); else act(dy > 0 ? 'D' : 'U');
+      e.preventDefault();
+    });
+    board.addEventListener('click', () => { if (won) next(); });
+
+    active = true;
+    loadLevel(loadProgress());
+  }
+
+  function stop() {
+    if (!active) return;
+    active = false;
+    el.wrap.remove();
+    const panel = el.panel;
+    panel.style.minHeight = saved.panelMin;
+    saved.hidden.forEach(([c, h]) => { c.hidden = h; });
+    const titleSpans = panel.querySelectorAll('.titlebar span');
+    titleSpans[0].textContent = saved.t0;
+    titleSpans[1].textContent = saved.t1;
+    document.querySelector('.status span').innerHTML = saved.status;
+  }
+
+  function act(a) {
+    if (a === 'L') tryMove(-1, 0);
+    else if (a === 'R') tryMove(1, 0);
+    else if (a === 'U') tryMove(0, -1);
+    else if (a === 'D') tryMove(0, 1);
+    else if (a === 'undo') undo();
+    else if (a === 'reset') loadLevel(lvl);
+    else if (a === 'exit') stop();
+    else if (a === 'next') next();
+  }
+
+  // klawiatura: przechwytujemy przed menu strony, gdy gra jest aktywna
+  document.addEventListener('keydown', e => {
+    if (!active) return;
+    const k = e.key;
+    const map = {
+      ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D',
+      a: 'L', d: 'R', w: 'U', s: 'D', A: 'L', D: 'R', W: 'U', S: 'D',
+      u: 'undo', U: 'undo', z: 'undo', Z: 'undo', Backspace: 'undo',
+      r: 'reset', R: 'reset', Escape: 'exit',
+    };
+    if (k === 'Enter' || k === ' ') { if (won) next(); }
+    else if (map[k]) act(map[k]);
+    else return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }, true);
+
+  window.addEventListener('resize', () => { if (active) { fit(); } });
+
+  window.BLOX = { start, stop, isActive: () => active };
+})();

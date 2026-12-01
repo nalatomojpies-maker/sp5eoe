@@ -150,6 +150,19 @@
     body { font-size: 20px; }
     .box h1 { font-size: 40px; }
   }
+
+  /* ===== RETRO BLOX (ukryta gra) ===== */
+  .blox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .blox-info { align-self: stretch; color: var(--fg); text-align: center; }
+  .blox-board { width: 100%; display: flex; justify-content: center; touch-action: none; }
+  .blox-board canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .blox-msg { min-height: 1.2em; color: var(--msg); text-align: center; }
+  .blox-pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .blox-pad button {
+    font: inherit; color: var(--hl-fg); background: var(--hl-bg); border: 0;
+    padding: 0 10px; min-width: 2.2em; cursor: pointer; text-shadow: none;
+  }
+  #ready.armed { cursor: pointer; }
 </style>
 </head>
 <body class="t-nc">
@@ -180,7 +193,7 @@
 
   <div class="status">
     <span>&uarr;&darr; WYBOR &nbsp; ENTER OTWORZ &nbsp; R ODSWIEZ &nbsp; 1-5 MOTYW</span>
-    <span>GOTOWY <span class="cursor"></span></span>
+    <span id="ready">GOTOWY <span class="cursor"></span></span>
   </div>
 
   <div class="themes" id="themes">
@@ -194,6 +207,7 @@
 
 </div>
 
+<script src="blox.js"></script>
 <script>
   const listEl = document.getElementById('list');
   const detailsEl = document.getElementById('details');
@@ -208,9 +222,18 @@
   let sel = 0;
 
   // ===== motywy =====
+  // ukryta gra: po obejrzeniu wszystkich motywów napis GOTOWY uruchamia RETRO BLOX
+  const visited = new Set();
+  const readyEl = document.getElementById('ready');
+  readyEl.addEventListener('click', () => {
+    if (visited.size === THEMES.length && window.BLOX) window.BLOX.start();
+  });
+
   function setTheme(t) {
     if (!THEMES.includes(t)) t = 'nc';
     document.body.className = 't-' + t;
+    visited.add(t);
+    readyEl.classList.toggle('armed', visited.size === THEMES.length);
     themesEl.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     try { localStorage.setItem('theme', t); } catch {}
   }
