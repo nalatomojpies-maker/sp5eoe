@@ -283,6 +283,7 @@
 
   // ---------- stan gry ----------
   let active = false;
+  let winTimer = null;
   let lvl = 0, W = 0, H = 0;
   let walls, floor, goals, boxes, player, moves, pushes, history, won;
   let facingLeft = false, step = 0;
@@ -318,6 +319,7 @@
       }
     }
     moves = 0; pushes = 0; history = []; won = false; facingLeft = false; step = 0;
+    saveProgress(i);
     fit();
     draw();
     info();
@@ -340,7 +342,12 @@
     moves++; step ^= 1;
     if ([...goals].every(g => boxes.has(g))) {
       won = true;
-      saveProgress(lvl + 1);
+      if (lvl + 1 < LEVELS.length) saveProgress(lvl + 1);
+      else {
+        saveProgress(0);                       // cała gra ukończona: następnym razem od początku
+        clearTimeout(winTimer);
+        winTimer = setTimeout(stop, 5000);     // po 5 s powrót do menu
+      }
     }
     draw(); info();
   }
@@ -360,7 +367,7 @@
 
   function next() {
     if (lvl + 1 < LEVELS.length) loadLevel(lvl + 1);
-    else { saveProgress(0); stop(); }
+    else stop();
   }
 
   // ---------- zapis postępu ----------
@@ -402,14 +409,16 @@
   }
 
   function info() {
-    el.win.hidden = !(won && lvl + 1 >= LEVELS.length);
+    const final = won && lvl + 1 >= LEVELS.length;
+    el.win.hidden = !final;
+    el.canvas.style.visibility = final ? 'hidden' : '';
     const left = goals.size - [...goals].filter(g => boxes.has(g)).length;
     el.info.textContent =
       `PLANSZA ${lvl + 1}/${LEVELS.length}   RUCHY ${moves}   PCHNIECIA ${pushes}   ZOSTALO ${left}`;
     if (won) {
       el.msg.textContent = lvl + 1 < LEVELS.length
         ? 'PLANSZA UKONCZONA!  ENTER / DOTKNIJ = DALEJ'
-        : 'WSZYSTKIE PLANSZE UKONCZONE! ENTER / DOTKNIJ = MENU';
+        : 'POWROT DO MENU ZA 5 SEKUND...';
     } else {
       el.msg.textContent = '';
     }
@@ -502,6 +511,7 @@
   function stop() {
     if (!active) return;
     active = false;
+    clearTimeout(winTimer);
     el.wrap.remove();
     const panel = el.panel;
     panel.style.minHeight = saved.panelMin;
