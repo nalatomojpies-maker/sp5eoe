@@ -13,6 +13,12 @@
      '# $ #',
      '# .@#',
      '#####'],
+    ['######',
+     '# .$@#',
+     '# # $##',
+     '# #   #',
+     '###  .#',
+     '  #####'],
     ['########',
      '#      #',
      '# .$.  #',
@@ -20,21 +26,6 @@
      '# .$.  #',
      '#      #',
      '#      #',
-     '########'],
-    ['######',
-     '# .$@#',
-     '# # $##',
-     '# #   #',
-     '###  .#',
-     '  #####'],
-    ['  #####',
-     '###   #',
-     '#.@$  #',
-     '### $.#',
-     '#.##$ #',
-     '# # . ##',
-     '#$ *$$.#',
-     '#   .  #',
      '########'],
     ['#######',
      '#    @#',
@@ -57,6 +48,15 @@
      '# # ## #',
      '#$$    #',
      '#@$  . #',
+     '########'],
+    ['  #####',
+     '###   #',
+     '#.@$  #',
+     '### $.#',
+     '#.##$ #',
+     '# # . ##',
+     '#$ *$$.#',
+     '#   .  #',
      '########'],
     ['#########',
      '#.      #',
@@ -402,13 +402,14 @@
   }
 
   function info() {
+    el.win.hidden = !(won && lvl + 1 >= LEVELS.length);
     const left = goals.size - [...goals].filter(g => boxes.has(g)).length;
     el.info.textContent =
       `PLANSZA ${lvl + 1}/${LEVELS.length}   RUCHY ${moves}   PCHNIECIA ${pushes}   ZOSTALO ${left}`;
     if (won) {
       el.msg.textContent = lvl + 1 < LEVELS.length
         ? 'PLANSZA UKONCZONA!  ENTER / DOTKNIJ = DALEJ'
-        : 'GRATULACJE! WSZYSTKIE PLANSZE UKONCZONE. 73 DE SP5EOE  [ENTER]';
+        : 'WSZYSTKIE PLANSZE UKONCZONE! ENTER / DOTKNIJ = MENU';
     } else {
       el.msg.textContent = '';
     }
@@ -455,7 +456,7 @@
     wrap.className = 'blox';
     wrap.innerHTML =
       '<div class="blox-info"></div>' +
-      '<div class="blox-board"><canvas></canvas></div>' +
+      '<div class="blox-board"><canvas></canvas><div class="blox-win" hidden>WYGRANA :)</div></div>' +
       '<div class="blox-msg"></div>' +
       '<div class="blox-pad">' +
         '<button data-a="undo">COFNIJ</button>' +
@@ -468,6 +469,7 @@
       canvas: wrap.querySelector('canvas'),
       info: wrap.querySelector('.blox-info'),
       msg: wrap.querySelector('.blox-msg'),
+      win: wrap.querySelector('.blox-win'),
     };
 
     wrap.querySelector('.blox-pad').addEventListener('click', e => {
