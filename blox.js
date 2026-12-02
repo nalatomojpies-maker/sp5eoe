@@ -642,8 +642,8 @@
       a: 'L', d: 'R', w: 'U', s: 'D', A: 'L', D: 'R', W: 'U', S: 'D',
       u: 'undo', U: 'undo', z: 'undo', Z: 'undo', Backspace: 'undo',
       r: 'reset', R: 'reset', Escape: 'exit',
-      // do testów: + / = następna plansza, _ / - poprzednia
-      '+': 'nextLvl', '=': 'nextLvl', '_': 'prevLvl', '-': 'prevLvl',
+      // do testów: $ następna plansza, & poprzednia
+      '$': 'nextLvl', '&': 'prevLvl',
     };
     if (k === 'Enter' || k === ' ') { if (won) next(); }
     else if (map[k]) act(map[k]);
