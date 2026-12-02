@@ -629,6 +629,8 @@
     else if (a === 'reset') { if (!scoreShown) loadLevel(lvl); }
     else if (a === 'exit') stop();
     else if (a === 'next') next();
+    else if (a === 'nextLvl') { if (!scoreShown) loadLevel((lvl + 1) % LEVELS.length); }
+    else if (a === 'prevLvl') { if (!scoreShown) loadLevel((lvl - 1 + LEVELS.length) % LEVELS.length); }
   }
 
   // klawiatura: przechwytujemy przed menu strony, gdy gra jest aktywna
@@ -640,6 +642,8 @@
       a: 'L', d: 'R', w: 'U', s: 'D', A: 'L', D: 'R', W: 'U', S: 'D',
       u: 'undo', U: 'undo', z: 'undo', Z: 'undo', Backspace: 'undo',
       r: 'reset', R: 'reset', Escape: 'exit',
+      // do testów: + / = następna plansza, _ / - poprzednia
+      '+': 'nextLvl', '=': 'nextLvl', '_': 'prevLvl', '-': 'prevLvl',
     };
     if (k === 'Enter' || k === ' ') { if (won) next(); }
     else if (map[k]) act(map[k]);
