@@ -155,15 +155,12 @@
   .blox { display: flex; flex-direction: column; align-items: center; gap: 6px; }
   .blox-info { align-self: stretch; color: var(--fg); text-align: center; }
   .blox-board { width: 100%; display: flex; justify-content: center; touch-action: none; position: relative; align-items: center; }
-  /* napis WYGRANA w ramce, w kolorach i stylu bieżącego motywu (jak nagłówek strony) */
+  /* napis WYGRANA w kolorach i stylu bieżącego motywu (jak nagłówek strony), bez ramki */
   .blox-win {
     position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content;
     padding: .2em .8em; font-size: min(3.4em, 10vw); letter-spacing: .12em; white-space: nowrap;
-    border: 3px double var(--border); background: var(--bg); color: var(--fg);
-    text-shadow: var(--h1-shadow); box-shadow: var(--shadow);
+    color: var(--fg); text-shadow: var(--h1-shadow);
   }
-  .t-green .blox-win, .t-amber .blox-win, .t-bbs .blox-win { background: var(--page); }
-  .t-mac .blox-win { border: 2px solid #000; }
   .blox-score { text-align: center; color: var(--text); }
   .blox-score[hidden] { display: none; }
   .blox-score-title { color: var(--fg); font-size: 1.6em; letter-spacing: .15em; text-shadow: var(--h1-shadow); }
